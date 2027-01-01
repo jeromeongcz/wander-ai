@@ -1,0 +1,16 @@
+{
+  "name": "wander-ai-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/server.mjs",
+    "start": "node scripts/server.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/server.mjs --dist",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

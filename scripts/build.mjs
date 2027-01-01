@@ -1,0 +1,15 @@
+import { cp, mkdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.resolve(root, 'dist');
+if (path.dirname(dist) !== root || path.basename(dist) !== 'dist') throw new Error('Invalid build directory');
+await rm(dist, { recursive: true, force: true });
+await mkdir(path.join(dist, 'vendor/three'), { recursive: true });
+await cp('index.html', path.join(dist, 'index.html'));
+await cp('src', path.join(dist, 'src'), { recursive: true });
+for (const file of ['three.module.js', 'three.core.js']) await cp(`node_modules/three/build/${file}`, path.join(dist, 'vendor/three', file));
+await cp('node_modules/three/LICENSE', path.join(dist, 'vendor/three/LICENSE'));
+await mkdir(path.join(dist, 'vendor/three/addons/geometries'), { recursive: true });
+await cp('node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js', path.join(dist, 'vendor/three/addons/geometries/RoundedBoxGeometry.js'));
+console.log('Built dist/');
