@@ -26,6 +26,11 @@ export function validateProject(input) {
     if (!Number.isFinite(s.duration) || s.duration < 2 || s.duration > 30) throw new Error('Scene duration must be 2–30 seconds.');
     return { id: 'scene-' + (i + 1), title: String(s.title || 'Scene ' + (i + 1)).slice(0, 120), action: s.action, camera: s.camera, duration: s.duration,
       cast: s.cast === 2 ? 2 : 1, speaker: s.speaker === 'secondary' ? 'secondary' : 'primary',
+      setting: s.setting === 'family-drama' ? 'family-drama' : 'living-room',
+      prop: ['hidden', 'reveal', 'writing'].includes(s.prop) ? s.prop : 'none',
+      propEnter: s.propEnter === true, focus: s.focus === 'prop' ? 'prop' : 'speaker',
+      emotion: ['worried', 'sad', 'relieved'].includes(s.emotion) ? s.emotion : 'neutral',
+      secondaryEmotion: ['worried', 'sad', 'relieved'].includes(s.secondaryEmotion) ? s.secondaryEmotion : 'neutral',
       narration: String(s.narration || ''), dialogue: String(s.dialogue || ''), caption: String(s.caption || '') };
   });
   if (scenes.reduce((n, s) => n + s.duration, 0) > 900) throw new Error('Project duration must be at most 15 minutes.');

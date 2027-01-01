@@ -1,4 +1,10 @@
 node_modules/
+.work/
+productions/**/*.mp4
+productions/**/*.wav
+productions/**/audio-local/
+productions/**/audio-source/
+productions/**/stills/
 .npm-cache/
 dist/
 *.log

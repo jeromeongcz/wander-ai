@@ -151,17 +151,22 @@ export function createStage(canvas) {
     oval(eye, '#fff1d9', -.014, .035, .031, .017, .021, .012);
     eyes.push(eye);
     const brow = oval(head, hair, side * .17, .18, .34, .105, .026, .038); brows.push(brow);
+    brow.name = 'brow-' + side;
     const tear = oval(head, '#78c5e5', side * .23, -.09, .36, .036, .085, .026, { roughness: .15, emissive: '#1d5365', emissiveIntensity: .2 });
     tears.push(tear);
+    tear.name = 'tear-' + side;
   }
   const mouth = oval(head, '#62342e', 0, -.19, .348, .096, .025, .026);
   mouth.name = 'mouth';
   const arms = [-1, 1].map(side => {
     const shoulder = V(side * .29, 1.47, -.08);
+    oval(actor, shirt, shoulder.x, shoulder.y, shoulder.z, .105, .11, .11);
     const upper = segment(actor, shoulder, V(side * .4, 1.2, .1), .103, shirt);
     const fore = segment(actor, V(side * .4, 1.2, .1), V(side * .4, 1, .3), .075, skin);
     const elbow = oval(actor, skin, 0, 0, 0, .073, .073, .073);
     const hand = group(actor);
+    const tag = side < 0 ? 'left' : 'right';
+    upper.name = tag + '-upper'; fore.name = tag + '-fore'; elbow.name = tag + '-elbow'; hand.name = tag + '-hand';
     oval(hand, skin, 0, 0, 0, .09, .105, .085);
     oval(hand, skin, -side * .07, .025, .015, .038, .065, .04);
     return { side, shoulder, upper, fore, elbow, hand };
@@ -176,6 +181,53 @@ export function createStage(canvas) {
   });
   const companionHead = companion.getObjectByName('head');
   const companionMouth = companion.getObjectByName('mouth');
+  const companionTears = [-1, 1].map(side => companion.getObjectByName('tear-' + side));
+  const companionBrows = [-1, 1].map(side => companion.getObjectByName('brow-' + side));
+  const motherHairParts = [];
+  companionHead.traverse(o => { if (o.isMesh && o.material.color.getHexString() === new THREE.Color(hair).getHexString()) motherHairParts.push([o, o.material]); });
+  const companionArms = [-1, 1].map(side => {
+    const tag = side < 0 ? 'left' : 'right';
+    return { side, shoulder: V(side * .29, 1.47, -.08), upper: companion.getObjectByName(tag + '-upper'),
+      fore: companion.getObjectByName(tag + '-fore'), elbow: companion.getObjectByName(tag + '-elbow'), hand: companion.getObjectByName(tag + '-hand') };
+  });
+  const originalClothes = [];
+  actor.traverse(o => { if (o.isMesh && o.material.color.getHexString() === new THREE.Color(shirt).getHexString()) originalClothes.push([o, o.material]); });
+  const daughterHair = group(head), motherHair = group(companionHead);
+  for (const side of [-1, 1]) {
+    oval(daughterHair, hair, side * .36, -.18, -.17, .13, .34, .15);
+    oval(motherHair, '#66534a', side * .36, -.14, -.17, .13, .28, .15);
+  }
+  oval(motherHair, '#66534a', 0, .19, -.37, .23, .24, .21);
+  const glasses = group(companionHead);
+  for (const side of [-1, 1]) {
+    const rim = mesh(new THREE.TorusGeometry(.092, .009, 8, 28), '#725743', glasses);
+    rim.position.set(side * .17, .035, .391); rim.scale.y = .78;
+  }
+  box(glasses, '#725743', 0, .055, .402, .105, .014, .015, .006);
+  glasses.visible = false;
+  daughterHair.visible = motherHair.visible = false;
+  const familyTable = group();
+  familyTable.position.set(-2.8, 0, .2);
+  box(familyTable, '#80553e', 0, .72, 0, 1.15, .13, 1.0);
+  for (const x of [-.43, .43]) for (const z of [-.34, .34]) box(familyTable, '#694631', x, .36, z, .10, .7, .10);
+  familyTable.visible = false;
+  const notebook = group();
+  box(notebook, '#875b45', 0, 0, 0, .85, .045, .56, .018);
+  box(notebook, '#eee0c1', 0, .031, 0, .81, .033, .52, .012);
+  const pageCanvas = document.createElement('canvas'); pageCanvas.width = 512; pageCanvas.height = 320;
+  const pageCtx = pageCanvas.getContext('2d');
+  pageCtx.fillStyle = '#eee0c1'; pageCtx.fillRect(0, 0, 512, 320);
+  pageCtx.strokeStyle = '#b8a78d'; pageCtx.lineWidth = 2;
+  for (let y = 46; y < 320; y += 40) { pageCtx.beginPath(); pageCtx.moveTo(12, y); pageCtx.lineTo(500, y); pageCtx.stroke(); }
+  pageCtx.fillStyle = '#405781'; pageCtx.font = 'italic 35px cursive';
+  for (let y = 42; y < 310; y += 40) pageCtx.fillText('Mara   Mara   Mara', 35, y);
+  const pageTexture = new THREE.CanvasTexture(pageCanvas); pageTexture.colorSpace = THREE.SRGBColorSpace;
+  const pageSurface = new THREE.Mesh(new THREE.PlaneGeometry(.8, .51), new THREE.MeshStandardMaterial({ map: pageTexture, roughness: .9 }));
+  pageSurface.rotation.x = -Math.PI / 2; pageSurface.position.y = .05; notebook.add(pageSurface);
+  const cover = box(notebook, '#875b45', 0, .056, 0, .83, .025, .54, .012);
+  const pen = cylinder(notebook, '#344b67', .27, .085, .04, .015, .015, .35);
+  pen.rotation.z = Math.PI / 2; pen.rotation.y = -.35;
+  notebook.visible = false;
   // The bowl stays on the lap while the hand carries a kernel to the mouth.
   const bowl = group(actor); bowl.position.set(.47, 1.03, .55);
   cylinder(bowl, '#d55345', 0, 0, 0, .255, .16, .23);
@@ -226,10 +278,24 @@ export function createStage(canvas) {
   function render(scene, progress, time, format) {
     resize(format);
     const p = clamp(progress), action = scene.action;
-    const two = scene.cast === 2;
+    const family = scene.setting === 'family-drama';
+    const two = scene.cast === 2 || family;
+    tv.visible = !family; tvLight.visible = !family; familyTable.visible = family;
+    bowl.visible = !family; notebook.visible = family && scene.prop && scene.prop !== 'none';
+    daughterHair.visible = motherHair.visible = family;
+    glasses.visible = family;
+    for (const [o, original] of motherHairParts) o.material = family ? mat('#66534a') : original;
+    for (const [o, original] of originalClothes) o.material = family ? mat('#8271a7') : original;
+    if (notebook.visible) {
+      const move = scene.prop === 'hidden' ? 0 : scene.propEnter ? smooth(p / .3) : 1;
+      notebook.position.set(1.38 * (1 - move), .93 + .10 * move, .03 + .53 * move);
+      notebook.rotation.set(.12 * move, -.12 * move, 0);
+      pen.visible = scene.prop === 'writing';
+      cover.visible = scene.prop === 'hidden'; pageSurface.visible = scene.prop !== 'hidden';
+    }
     actor.position.x = two ? -.64 : 0;
     companion.visible = two; companion.position.x = .64;
-    if (companionHead) companionHead.rotation.y = .25 + Math.sin(time * 1.3) * .025;
+    if (companionHead) companionHead.rotation.y = (family ? -.48 : .25) + Math.sin(time * 1.3) * .025;
     if (companionMouth) companionMouth.scale.y = action === 'talk' && scene.speaker === 'secondary' ? .025 + .035 * Math.abs(Math.sin(time * 9)) : .025;
     const eat = action === 'eat';
     // Reach, lift, bite and return within the shot.
@@ -246,20 +312,28 @@ export function createStage(canvas) {
     const handPos = solveArm(arms[1], hand);
     kernel.visible = eat && p > .14 && p < .63;
     kernel.position.copy(handPos).add(V(-.025, .06, .025));
-    const crying = action === 'cry', surprised = action === 'surprise';
+    if (family) {
+      solveArm(companionArms[0], scene.prop === 'writing' ? V(-.62 + Math.sin(time * 5) * .05, 1.12, .53) : V(-.39, 1.02, .24));
+      solveArm(companionArms[1], V(.38, 1.02, .24));
+      if (scene.prop === 'writing' || scene.prop === 'reveal') solveArm(arms[1], V(.60, 1.10, .49));
+    }
+    const crying = action === 'cry' || scene.emotion === 'sad', surprised = action === 'surprise';
+    companionTears.forEach(t => { if (t) t.visible = family && scene.secondaryEmotion === 'sad'; });
+    companionBrows.forEach((b, i) => { if (b) b.rotation.z = scene.secondaryEmotion === 'sad' || scene.secondaryEmotion === 'worried' ? (i ? -.28 : .28) : 0; });
     const blink = Math.pow(Math.max(0, Math.cos(time * 2.1 + .6)), 100);
     eyes.forEach(e => e.scale.y = Math.max(.08, 1 - blink) * (surprised ? 1.25 : crying ? .77 : 1));
-    brows[0].rotation.z = crying ? .32 : surprised ? .18 : -.06;
-    brows[1].rotation.z = crying ? -.32 : surprised ? -.18 : .06;
+    brows[0].rotation.z = crying || scene.emotion === 'worried' ? .32 : surprised ? .18 : -.06;
+    brows[1].rotation.z = crying || scene.emotion === 'worried' ? -.32 : surprised ? -.18 : .06;
     mouth.scale.y = action === 'talk' && scene.speaker !== 'secondary' ? .025 + .035 * Math.abs(Math.sin(time * 9)) : surprised ? .065 : crying ? .037 : .024;
     mouth.scale.x = crying ? .073 : surprised ? .06 : .096;
     tears.forEach((t, i) => {
       t.visible = crying && p > .10 + i * .08;
+      t.scale.set(.036, .085, .026).multiplyScalar(family ? .65 : 1);
       const fall = ((p * 1.7 + i * .28) % 1);
       t.position.y = -.065 - fall * .19;
       t.position.z = .36 - fall * .035;
     });
-    head.rotation.y = -.40 + Math.sin(time * 1.2) * .035 + (crying ? .15 : 0);
+    head.rotation.y = (family ? .46 : -.40) + Math.sin(time * 1.2) * .035 + (crying ? .15 : 0);
     head.rotation.x = eat ? lift * (1 - lower) * .08 : crying ? .1 + Math.sin(time * 3) * .025 : 0;
     head.rotation.z = crying ? -.06 : surprised ? .07 : Math.sin(time * 1.7) * .014;
     picture(time);
@@ -269,14 +343,26 @@ export function createStage(canvas) {
       close: [V(1.05, 1.95, 2.65), V(0, 1.74, 0), 32]
     };
     const [pos, target, fov] = shots[scene.camera] || shots.medium;
-    if (two && scene.camera !== 'wide') {
+    if (family) {
+      const familyShots = {
+        wide: [V(2.5, 2.4, 5.6), V(0, 1.25, 0), 39],
+        medium: [V(1.3, 1.95, 3.8), V(0, 1.43, 0), 36],
+        close: [V(.7, 1.98, 2.8), V(0, 1.74, 0), 32]
+      };
+      const shot = familyShots[scene.camera] || familyShots.medium;
+      pos.copy(shot[0]); target.copy(shot[1]);
+      if (scene.camera === 'close' && scene.focus === 'prop' && ['reveal', 'writing'].includes(scene.prop)) {
+        pos.set(.5, 2.15, 2.05); target.set(0, 1.05, .53);
+      }
+    }
+    if (two && scene.camera !== 'wide' && !(family && scene.focus === 'prop')) {
       const focus = scene.camera === 'close' ? (scene.speaker === 'secondary' ? .64 : -.64) : 0;
       target.x = focus;
       pos.x += focus;
     }
     const zoom = format === '9:16' ? (scene.camera === 'wide' ? 1.9 : 1.35) : 1;
     camera.position.copy(pos).sub(target).multiplyScalar(zoom * (1 - p * .025)).add(target);
-    camera.lookAt(target); camera.fov = fov; camera.updateProjectionMatrix();
+    camera.lookAt(target); camera.fov = family && scene.camera === 'close' && scene.focus === 'prop' ? 30 : fov; camera.updateProjectionMatrix();
     renderer.render(world, camera);
   }
   return { render, dispose() { renderer.dispose(); texture.dispose(); } };

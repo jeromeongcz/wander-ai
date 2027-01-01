@@ -94,6 +94,10 @@ function inspector() {
     <label>Scene name<input data-field="title" value="${esc(scene.title)}" maxlength="120" /></label>
     <label>Character action<select data-field="action">${options(ACTIONS, scene.action)}</select></label>
     <label>Camera framing<select data-field="camera">${options(CAMERAS, scene.camera)}</select></label>
+    <label>Set<select data-field="setting"><option value="living-room" ${scene.setting !== 'family-drama' ? 'selected' : ''}>Movie room</option><option value="family-drama" ${scene.setting === 'family-drama' ? 'selected' : ''}>Family drama</option></select></label>
+    ${scene.setting === 'family-drama' ? `<label>Notebook<select data-field="prop">${options(['none','hidden','reveal','writing'], scene.prop || 'none')}</select></label>
+      <label>Daughter's emotion<select data-field="emotion">${options(['neutral','worried','sad','relieved'], scene.emotion || 'neutral')}</select></label>
+      <label>Mother's emotion<select data-field="secondaryEmotion">${options(['neutral','worried','sad','relieved'], scene.secondaryEmotion || 'neutral')}</select></label>` : ''}
     <label>Characters<select data-field="cast"><option value="1" ${scene.cast !== 2 ? 'selected' : ''}>One</option><option value="2" ${scene.cast === 2 ? 'selected' : ''}>Two</option></select></label>
     ${scene.cast === 2 ? `<label>Speaker<select data-field="speaker">${options(['primary','secondary'], scene.speaker || 'primary')}</select></label>` : ''}
     <label>Duration <span class="unit">seconds</span><input data-field="duration" type="number" min="2" max="30" value="${scene.duration}" /></label>
