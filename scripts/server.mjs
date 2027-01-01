@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { handlePlan } from './codex-plan.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,4 +24,19 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end('Not found'); }
 });
 const port = Number(process.env.PORT || 4320);
-server.listen(port, '127.0.0.1', () => console.log(`Wander Studio running at http://127.0.0.1:${port}`));
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be between 1 and 65535.');
+server.on('error', error => {
+  console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other studio window or set PORT to another port.` : error.message);
+  process.exitCode = 1;
+});
+server.listen(port, '127.0.0.1', () => {
+  const url = `http://127.0.0.1:${port}`;
+  console.log(`Wander Studio running at ${url}`);
+  if (process.argv.includes('--open')) {
+    const command = process.platform === 'win32' ? 'rundll32.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+    const args = process.platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url];
+    const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', () => console.log(`Open ${url} in your browser.`));
+    child.unref();
+  }
+});

@@ -6,6 +6,8 @@ A small local-first cartoon drama studio. Create a story, plan scenes with the l
 
 Requirements are Node.js 22 or newer and a WebGL-capable browser.
 
+On Windows, double-click `Start-Wander-Studio.cmd`. It installs dependencies if needed, starts the local server and opens your browser. Keep its window open while using the studio.
+
 ```sh
 npm ci
 npm run dev
