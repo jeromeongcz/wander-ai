@@ -39,3 +39,11 @@ test('Codex output is parsed and validated', () => {
   assert.equal(parsed.scenes[0].speaker, 'secondary');
   assert.throws(() => parseCodexOutput('no result'));
 });
+test('AI-selected duration survives validation and instructs the director', () => {
+  const p = validateProject(sampleProject());
+  assert.equal(p.targetDuration, null);
+  assert.match(makeDirectorPrompt(p), /Choose an appropriate total duration/);
+  p.targetDuration = 180;
+  assert.equal(validateProject(p).targetDuration, 180);
+  assert.match(makeDirectorPrompt(p), /180 seconds/);
+});

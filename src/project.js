@@ -9,7 +9,7 @@ export const sampleProject = () => ({
   language: 'Tagalog',
   aspect: '16:9',
   voice: 'Filipino male',
-  targetDuration: 15,
+  targetDuration: null,
   scenes: [
     { id: 'opening', title: 'Settling in', action: 'watch', camera: 'wide', duration: 5, narration: '', dialogue: '', caption: '' },
     { id: 'popcorn', title: 'A handful of popcorn', action: 'eat', camera: 'medium', duration: 5, narration: '', dialogue: '', caption: '' },
@@ -29,7 +29,7 @@ export function validateProject(input) {
       narration: String(s.narration || ''), dialogue: String(s.dialogue || ''), caption: String(s.caption || '') };
   });
   if (scenes.reduce((n, s) => n + s.duration, 0) > 900) throw new Error('Project duration must be at most 15 minutes.');
-  const targetDuration = Number.isFinite(input.targetDuration) && input.targetDuration >= 2 && input.targetDuration <= 900 ? input.targetDuration : scenes.reduce((n, s) => n + s.duration, 0);
+  const targetDuration = Number.isFinite(input.targetDuration) && input.targetDuration >= 2 && input.targetDuration <= 900 ? input.targetDuration : null;
   return { version: 1, title: input.title.trim().slice(0, 120), premise: String(input.premise || ''), language: String(input.language || 'Tagalog'), aspect: input.aspect, voice: String(input.voice || 'Filipino male'), targetDuration, scenes };
 }
 
@@ -54,7 +54,7 @@ Title: ${project.title}
 Premise: ${project.premise}
 Language: ${project.language}
 Aspect: ${project.aspect}
-Build a hook, relationships, conflict, doubts, clues, an earned reveal and emotional resolution. Use natural dialogue and narration. Match the requested duration of ${project.targetDuration || totalDuration(project)} seconds approximately. Each scene must last 2–30 seconds.
+Build a hook, relationships, conflict, doubts, clues, an earned reveal and emotional resolution. Use natural dialogue and narration. ${project.targetDuration ? 'Match the requested duration of ' + project.targetDuration + ' seconds approximately.' : 'Choose an appropriate total duration based on the story and emotional pacing. Keep targetDuration null to preserve AI-selected duration. The total must be at most 900 seconds.'} Each scene must last 2–30 seconds.
 The current renderer supports one or two seated characters in a living room with a TV and popcorn. Set cast to 1 or 2 and speaker to primary or secondary. Actions: ${ACTIONS.join(', ')}. Cameras: ${CAMERAS.join(', ')}. Stage scenes within these capabilities. Do not invent other locations or actions.
 Return only a JSON object matching this example. Include narration, dialogue and caption as strings, even when empty.
 ${JSON.stringify({ ...project, scenes: [project.scenes[0]] }, null, 2)}`;

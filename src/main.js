@@ -1,7 +1,7 @@
 import { createStage } from './stage.js';
 import { ACTIONS, CAMERAS, STORAGE_KEY, sampleProject, validateProject, sceneAt, sceneStart, totalDuration, formatTime, makeDirectorPrompt } from './project.js';
 import { icon } from './icons.js';
-import { loadAudio, setAudio, clearAudio, playAudio, stopAudio, audioDestination } from './audio.js';
+import { loadAudio, setAudio, clearAudio, copyAudio, playAudio, stopAudio, audioDestination } from './audio.js';
 
 const app = document.querySelector('#app');
 const canvas = document.createElement('canvas');
@@ -21,14 +21,14 @@ try {
 } catch {}
 activeId ||= newId();
 let page = 'produce', time = 0, playing = false, last = 0, audioName = '', recording = false, toastTimer;
-let planning = false, pendingPlan = null;
+let planning = false, pendingPlan = null, savingDraft = false;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const btn = (action, label, ico, cls = '') => `<button type="button" class="${cls}" data-action="${action}">${ico ? icon(ico, 17) : ''}<span>${label}</span></button>`;
 const options = (list, selected) => list.map(v => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(v[0].toUpperCase() + v.slice(1))}</option>`).join('');
 function save() {
   try {
     const index = library.findIndex(item => item.id === activeId);
-    const item = { id: activeId, project: structuredClone(project) };
+    const item = { ...library[index], id: activeId, project: structuredClone(project) };
     if (index < 0) library.push(item); else library[index] = item;
     localStorage.setItem(LIBRARY_KEY, JSON.stringify(library));
     localStorage.setItem(ACTIVE_KEY, activeId);
@@ -46,7 +46,7 @@ function shell(content) {
   return `<header class="topbar">
     <div class="brand"><div class="brandmark">${icon('spark', 24)}</div><div><strong>Wander</strong><span>STUDIO</span></div></div>
     <div class="topmeta"><span class="save-dot"></span> Saved locally</div>
-    ${btn('review', 'Review & export', 'export', 'primary top-export')}
+    <div class="header-actions">${btn('save-draft', 'Save as draft', 'folder', 'secondary')}${btn('review', 'Review & export', 'export', 'primary top-export')}</div>
   </header>
   <div class="layout">
     <aside class="sidebar">
@@ -55,7 +55,7 @@ function shell(content) {
         <span class="nav-icon">${icon(ico)}</span><span class="nav-text"><strong>${title}</strong><small>${sub}</small></span><span class="step-num">0${i + 1}</span></button>`).join('')}</nav>
       <div class="side-project"><div class="side-label">CURRENT PROJECT</div><div class="project-mini">${icon('folder', 19)}<span>${esc(project.title)}</span></div>
       <div class="project-meta">${formatTime(totalDuration(project))} · ${esc(project.aspect)}</div>
-      ${library.length > 1 ? `<select data-library aria-label="Open saved project">${library.map(item => `<option value="${esc(item.id)}" ${item.id === activeId ? 'selected' : ''}>${esc(item.project.title)}</option>`).join('')}</select>` : ''}
+      ${library.length > 1 ? `<select data-library aria-label="Open saved project">${library.map(item => `<option value="${esc(item.id)}" ${item.id === activeId ? 'selected' : ''}>${esc(item.project.title)}${item.kind === 'draft' ? ' · Draft ' + esc(new Date(item.savedAt).toLocaleString()) : ''}</option>`).join('')}</select>` : ''}
       ${btn('new-project', 'New project', 'plus', 'quiet')}</div>
       <div class="side-bottom">Wander Studio <span>v0.1</span></div>
     </aside>
@@ -117,7 +117,8 @@ function storyPage() {
       <div class="form-row"><label>Language<input data-project="language" value="${esc(project.language)}" /></label>
       <label>Aspect ratio<select data-project="aspect">${['16:9','9:16'].map(v => `<option ${v === project.aspect ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
       <label>Narrator preference<input data-project="voice" value="${esc(project.voice)}" /></label>
-      <label>Target duration <span class="unit">seconds</span><input data-project="targetDuration" type="number" min="2" max="900" value="${project.targetDuration || totalDuration(project)}" /></label>
+      <label>Target duration<select data-duration-mode><option value="auto" ${project.targetDuration == null ? 'selected' : ''}>AI decide</option><option value="custom" ${project.targetDuration != null ? 'selected' : ''}>Set duration</option></select></label>
+      ${project.targetDuration != null ? `<label>Duration <span class="unit">seconds</span><input data-project="targetDuration" type="number" min="2" max="900" value="${project.targetDuration}" /></label>` : '<p class="hint">The AI chooses the total length based on the story and pacing.</p>'}
       ${btn('page-produce', 'Continue to production', 'film', 'primary')}
     </div></section>
     <section class="panel"><div class="card-title">${icon('spark', 18)} AI scene planning</div><div class="form-body">
@@ -131,7 +132,10 @@ function storyPage() {
     ${btn('copy-prompt', 'Copy director prompt', 'copy', 'secondary')}
     ${btn('import', 'Import scene plan', 'upload', 'secondary')}
     ${btn('save-json', 'Download project JSON', 'export', 'quiet')}
-    </div></section></div>`;
+    </div></section>
+    ${library.some(item => item.kind === 'draft') ? `<section class="panel"><div class="card-title">${icon('folder', 18)} Saved drafts</div><div class="form-body">
+      ${library.filter(item => item.kind === 'draft').slice().reverse().map(item => `<button class="secondary draft-entry" data-draft="${esc(item.id)}"><strong>${esc(item.project.title)}</strong><small>${esc(new Date(item.savedAt).toLocaleString())}</small></button>`).join('')}
+    </div></section>` : ''}</div>`;
 }
 function reviewPage() {
   return heading('FINISHING / 03', 'Review & export', 'Watch the full sequence and export a browser-rendered video.') +
@@ -261,7 +265,7 @@ async function switchProject(id, fresh = false) {
   stop(); save();
   if (fresh) {
     activeId = newId();
-    project = { ...sampleProject(), title: 'Untitled cartoon', premise: '', targetDuration: 120,
+    project = { ...sampleProject(), title: 'Untitled cartoon', premise: '', targetDuration: null,
       scenes: [{ id: 'opening', title: 'Opening', action: 'watch', camera: 'wide', duration: 5, narration: '', dialogue: '', caption: '' }] };
   } else {
     const item = library.find(entry => entry.id === id);
@@ -272,6 +276,22 @@ async function switchProject(id, fresh = false) {
   const selected = activeId;
   const name = await loadAudio(selected);
   if (selected === activeId) { audioName = name; if (page === 'review') renderUI(); }
+}
+async function saveDraft() {
+  if (savingDraft) return;
+  savingDraft = true;
+  const entry = { id: newId(), kind: 'draft', savedAt: new Date().toISOString(), project: structuredClone(project) };
+  const sourceId = activeId;
+  try {
+    save();
+    await copyAudio(sourceId, entry.id);
+    const next = [...library, entry];
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(next));
+    library = next;
+    toast('Draft saved. Open it from Story → Saved drafts.');
+    renderUI();
+  } catch { toast('Could not save the draft. Check browser storage availability.'); }
+  finally { savingDraft = false; }
 }
 async function generatePlan() {
   if (planning) return;
@@ -288,6 +308,8 @@ async function generatePlan() {
   finally { planning = false; if (page === 'story') renderUI(); }
 }
 app.addEventListener('click', async e => {
+  const draftButton = e.target.closest('[data-draft]');
+  if (draftButton && !recording) return switchProject(draftButton.dataset.draft);
   const sceneButton = e.target.closest('[data-scene]');
   if (sceneButton && !recording) { selectScene(Number(sceneButton.dataset.scene)); return; }
   const action = e.target.closest('[data-action]')?.dataset.action; if (!action) return;
@@ -299,6 +321,7 @@ app.addEventListener('click', async e => {
     case 'restart': stop(); time = 0; return renderUI();
     case 'add-scene': return addScene();
     case 'new-project': return switchProject('', true);
+    case 'save-draft': return saveDraft();
     case 'delete-scene': {
       if (project.scenes.length === 1) return toast('Keep at least one scene.');
       const i = sceneAt(project, time).index; project.scenes.splice(i, 1); save(); return selectScene(Math.min(i, project.scenes.length - 1));
@@ -329,6 +352,10 @@ app.addEventListener('change', async e => {
   const el = e.target;
   if (recording) return;
   if (el.hasAttribute('data-library')) return switchProject(el.value);
+  if (el.hasAttribute('data-duration-mode')) {
+    project.targetDuration = el.value === 'auto' ? null : 120;
+    pendingPlan = null; save(); renderUI(); return;
+  }
   if (el.id === 'project-file' && el.files[0]) {
     try {
       const next = validateProject(JSON.parse(await el.files[0].text()));

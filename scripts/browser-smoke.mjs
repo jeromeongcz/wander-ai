@@ -57,6 +57,16 @@ try {
   assert.equal(await page.locator('[data-project="title"]').inputValue(), 'Untitled cartoon');
   await page.locator('[data-library]').selectOption({ label: 'Test drama' });
   assert.equal(await page.locator('h1').textContent(), 'Test drama');
+  await page.locator('[data-action="page-story"]').click();
+  assert.equal(await page.locator('[data-duration-mode]').inputValue(), 'auto');
+  await page.locator('[data-duration-mode]').selectOption('custom');
+  await page.locator('[data-project="targetDuration"]').fill('180');
+  await page.locator('[data-project="targetDuration"]').blur();
+  await page.locator('[data-action="save-draft"]').click();
+  await page.locator('[data-draft]').waitFor();
+  await page.locator('[data-draft]').first().click();
+  await page.locator('[data-action="page-story"]').click();
+  assert.equal(await page.locator('[data-project="targetDuration"]').inputValue(), '180');
   assert.deepEqual(errors, []);
   console.log('Browser smoke test passed.');
 } finally { await browser?.close(); }

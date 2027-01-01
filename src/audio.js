@@ -38,6 +38,10 @@ export async function clearAudio(id) {
   stopAudio(); buffer = null;
   await stored('readwrite', s => s.delete('track-' + id));
 }
+export async function copyAudio(fromId, toId) {
+  const item = await stored('readonly', s => s.get('track-' + fromId));
+  if (item) await stored('readwrite', s => s.put(item, 'track-' + toId));
+}
 export function stopAudio() {
   if (source) { try { source.stop(); } catch {} source.disconnect(); source = null; }
 }

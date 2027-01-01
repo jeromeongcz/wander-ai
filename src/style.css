@@ -24,7 +24,9 @@ svg { flex-shrink: 0; }
 .brand span { display: block; color: #a99bc9; font-weight: 700; font-size: 9px; letter-spacing: 2.4px; margin-top: 4px; }
 .topmeta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .save-dot { width: 8px; height: 8px; border-radius: 50%; background: #72c9a1; }
-.top-export { margin-left: auto; }
+.header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.draft-entry { justify-content: space-between; text-align: left; }
+.draft-entry small { color: var(--muted); font-weight: 400; }
 .primary, .secondary, .quiet { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 15px; border-radius: 9px; font-size: 13px; font-weight: 650; }
 .primary { background: #b59aff; color: #191026; }
 .primary:hover { background: #c8b5ff; }
@@ -136,6 +138,9 @@ label:has(.unit) { gap: 5px; }
   .topmeta { display: none; }
 }
 @media (max-width: 460px) {
+  .header-actions { gap: 5px; }
+  .header-actions .secondary { padding: 8px; font-size: 11px; }
+  .topbar { gap: 8px; }
   .top-export span { display: none; }
   .nav-item { gap: 4px; }
   .nav-text strong { font-size: 12px; }

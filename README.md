@@ -27,6 +27,8 @@ npm run preview
 2. **Produce** previews the Three.js scene. Select a scene to edit its action, camera framing, cast, speaker, duration and caption. Script notes retain narration and dialogue. Add or remove scenes and scrub the timeline.
 3. **Review & export** accepts an optional audio track and records the canvas as WebM in real time. Captions are burned in. Export depends on browser MediaRecorder and canvas capture support.
 
+Target duration defaults to **AI decide** for new projects. Choose **Set duration** to specify seconds. **Save as draft** creates a separate snapshot of the project and its audio, available under Story → Saved drafts.
+
 Projects are saved in browser local storage. Audio is stored in IndexedDB per project. Download project JSON for a portable copy of the script and scene plan. Audio is not included in JSON. Browser storage can be cleared by the browser or user.
 
 ## Codex planning

@@ -50,7 +50,9 @@ export async function handlePlan(req, res, port) {
       });
       child.stdin.end(prompt);
     });
-    reply(200, { project: parseCodexOutput(result) });
+    const proposed = parseCodexOutput(result);
+    proposed.targetDuration = project.targetDuration;
+    reply(200, { project: proposed });
   } catch (error) {
     reply(400, { error: error instanceof SyntaxError ? 'Codex returned an invalid JSON plan or project.' : error.message });
   } finally { busy = false; }
